@@ -111,10 +111,8 @@ export default class AnalyticsService {
 	): Promise<PaymentTimelineEntry[]> {
 		const userId = userAuth.sub;
 		const subscriptions =
-			await this.subscriptionService.getActiveSubscriptions(userId);
-
+			await this.subscriptionService.getBillingPeriods(userId);
 		const filtered = this.applyFilters(subscriptions, query);
-
 		const now = Temporal.Now.zonedDateTimeISO('UTC');
 		const endDate = new Date(
 			now.add({ years: 1 }).toInstant().epochMilliseconds,
@@ -138,7 +136,10 @@ export default class AnalyticsService {
 					billingFrequency: sub.billingFrequency,
 					billingUnit: sub.billingUnit,
 					trialEndsOn: sub.trialEndsOn,
-					endDate,
+					endDate:
+						sub.until && sub.until <= endDate
+							? new Date(sub.until.getTime() - 1)
+							: endDate,
 				});
 
 			for (const date of paymentDates) {
@@ -160,10 +161,10 @@ export default class AnalyticsService {
 		return timeline;
 	}
 
-	private applyFilters(
-		subscriptions: SubscriptionDomain[],
+	private applyFilters<T extends SubscriptionDomain>(
+		subscriptions: T[],
 		query: ExpensesByCategoryQuery,
-	): SubscriptionDomain[] {
+	): T[] {
 		let filtered = subscriptions;
 
 		if (query.status !== undefined) {

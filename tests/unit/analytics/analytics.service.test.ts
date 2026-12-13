@@ -52,6 +52,7 @@ const RATES_TO_USD: Record<string, number> = {
 const createFixture = (subscriptions: SubscriptionDomain[] = []) => {
 	const subscriptionService = {
 		getActiveSubscriptions: async () => subscriptions,
+		getBillingPeriods: async () => subscriptions,
 	} as unknown as SubscriptionService;
 
 	const exchangeRateService = {
@@ -472,4 +473,14 @@ it('handles zero-valued and unknown categories without invalid percentages', asy
 	]);
 	const timeline = await fixture.service.getPaymentTimeline(AUTH_USER, {});
 	assert.strictEqual(timeline[0]?.category, 'Unknown');
+});
+
+it('excludes the instant a period closes', async () => {
+	const period = {
+		...makeSubscription(),
+		until: new Date('2026-03-01T00:00:00Z'),
+	};
+	const fixture = createFixture([period]);
+	const entries = await fixture.service.getPaymentTimeline(AUTH_USER, {});
+	assert.equal(entries.length, 2);
 });

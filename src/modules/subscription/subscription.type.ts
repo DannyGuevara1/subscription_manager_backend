@@ -26,7 +26,7 @@ export interface UpdateSubscriptionData {
 	costType?: CostType;
 	billingFrequency?: number;
 	billingUnit?: BillingUnit;
-	trialEndsOn?: Date;
+	trialEndsOn?: Date | null;
 }
 
 export interface UpdateSubscriptionStatusData {
@@ -49,6 +49,7 @@ export interface SubscriptionDomain {
 	trialEndsOn?: Date | null;
 }
 
+export type BillingPeriod = SubscriptionDomain & { until?: Date };
 export interface SubscriptionCursorPaginationOptions {
 	cursor?: string;
 	limit: number;

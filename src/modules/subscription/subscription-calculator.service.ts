@@ -8,7 +8,10 @@ import { Temporal } from 'temporal-polyfill';
 export default class SubscriptionCalculatorService
 	implements SubscriptionDateCalculator
 {
-	private readonly unitMap: Record<string, string> = {
+	private readonly unitMap: Record<
+		CalculatorConfig['billingUnit'],
+		'days' | 'weeks' | 'months' | 'years'
+	> = {
 		DAYS: 'days',
 		WEEKS: 'weeks',
 		MONTHS: 'months',
@@ -30,7 +33,7 @@ export default class SubscriptionCalculatorService
 			const { firstPaymentDate, billingFrequency, billingUnit, trialEndsOn } =
 				config;
 			const today = config.referenceDate ?? new Date();
-			const durationStr = this.unitMap[billingUnit] as keyof Temporal.Duration;
+			const durationStr = this.unitMap[billingUnit];
 
 			let baseDate = this.toTemporal(firstPaymentDate);
 
@@ -41,19 +44,22 @@ export default class SubscriptionCalculatorService
 				}
 			}
 
-			let nextDate = baseDate;
-			const temporalFirstPaymentDate = baseDate;
-			let periods = 1;
-			while (
-				Temporal.ZonedDateTime.compare(nextDate, this.toTemporal(today)) < 0
-			) {
-				nextDate = temporalFirstPaymentDate.add({
-					[durationStr]: periods * billingFrequency,
-				});
-				periods++;
-			}
-
-			return this.toJsDate(nextDate);
+			const reference = this.toTemporal(today);
+			if (Temporal.ZonedDateTime.compare(baseDate, reference) >= 0)
+				return this.toJsDate(baseDate);
+			// Jump to the last complete period and retain the original month-end anchor.
+			const elapsed = baseDate.until(reference, { largestUnit: durationStr })[
+				durationStr
+			];
+			const periods = Math.floor(elapsed / billingFrequency);
+			const candidate = baseDate.add({
+				[durationStr]: periods * billingFrequency,
+			});
+			return this.toJsDate(
+				Temporal.ZonedDateTime.compare(candidate, reference) < 0
+					? baseDate.add({ [durationStr]: (periods + 1) * billingFrequency })
+					: candidate,
+			);
 		} catch (err) {
 			throw new Error(`Error al calcular la fecha del próximo pago: ${err}`);
 		}
@@ -73,7 +79,7 @@ export default class SubscriptionCalculatorService
 		let temporalCurrent = this.toTemporal(firstFuturePayment);
 		const temporalFirstPaymentDate = this.toTemporal(firstFuturePayment);
 		const temporalEndDate = this.toTemporal(endDate);
-		const durationStr = this.unitMap[billingUnit] as keyof Temporal.Duration;
+		const durationStr = this.unitMap[billingUnit];
 
 		// 3. Iteramos matemáticamente hasta alcanzar la fecha de fin
 		let periods = 1;

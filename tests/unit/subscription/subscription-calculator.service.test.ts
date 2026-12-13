@@ -124,3 +124,17 @@ it('reports invalid calendar dates rather than returning corrupt projections', (
 		/Error al calcular/,
 	);
 });
+it('jumps across decades while preserving exact due dates', () => {
+	const calc = new SubscriptionCalculatorService();
+	const referenceDate = new Date('2024-02-29T12:00:00Z');
+	for (const billingUnit of ['DAYS', 'MONTHS', 'YEARS'] as const)
+		assert.deepEqual(
+			calc.nextPaymentDate({
+				billingUnit,
+				billingFrequency: 1,
+				firstPaymentDate: new Date('1904-02-29T12:00:00Z'),
+				referenceDate,
+			}),
+			referenceDate,
+		);
+});

@@ -5,8 +5,18 @@ import {
 	STATUS_SUBSCRIPTION_VALUES,
 } from '@/shared/types/domain.enums.js';
 
+const billingDate = z
+	.union([z.iso.date(), z.iso.datetime({ offset: true })])
+	.pipe(
+		z.coerce
+			.date<string>()
+			.min(new Date('1900-01-01'))
+			.max(new Date('9999-12-31T23:59:59.999Z')),
+	);
+
 const moneyAmountSchema = z
 	.number()
+	.max(99999999.99)
 	.nonnegative({ error: 'Cost must be a positive number' })
 	.refine((value) => Number.isFinite(value), {
 		error: 'Cost must be a finite number',
@@ -59,44 +69,22 @@ export const createSubscriptionSchema = z.object({
 	costType: z.enum(COST_TYPE_VALUES, {
 		error: () => `Cost type must be one of: ${COST_TYPE_VALUES.join(', ')}`,
 	}),
-	billingFrequency: z.number().int().positive({
+	billingFrequency: z.number().int().max(10000).positive({
 		error: 'Billing frequency must be a positive number',
 	}),
 	billingUnit: z.enum(BILLING_UNIT_VALUES, {
 		error: () =>
 			`Billing unit must be one of: ${BILLING_UNIT_VALUES.join(', ')}`,
 	}),
-	firstPaymentDate: z.coerce.date(),
-	trialEndsOn: z.coerce.date().optional(),
+	firstPaymentDate: billingDate,
+	trialEndsOn: billingDate.optional(),
 });
 
-export const updateSubscriptionSchema = z
-	.object({
-		categoryId: z
-			.number()
-			.int()
-			.positive({ error: 'Category ID must be valid' }),
-		currencyCode: z
-			.string()
-			.length(3, { error: 'Currency code must be 3 characters long' }),
-		name: z
-			.string()
-			.min(1, { error: 'Name is required' })
-			.max(100, { error: 'Name must be at most 100 characters long' }),
-		cost: moneyAmountSchema,
-		costType: z.enum(COST_TYPE_VALUES, {
-			error: () => `Cost type must be one of: ${COST_TYPE_VALUES.join(', ')}`,
-		}),
-		billingFrequency: z.number().int().positive({
-			error: 'Billing frequency must be a positive number',
-		}),
-		billingUnit: z.enum(BILLING_UNIT_VALUES, {
-			error: () =>
-				`Billing unit must be one of: ${BILLING_UNIT_VALUES.join(', ')}`,
-		}),
-		trialEndsOn: z.coerce.date().optional(),
-	})
-	.partial();
+export const updateSubscriptionSchema = createSubscriptionSchema
+	.omit({ firstPaymentDate: true })
+	.extend({ trialEndsOn: billingDate.nullable() })
+	.partial()
+	.strict();
 
 export const updateSubscriptionStatusSchema = z
 	.object({

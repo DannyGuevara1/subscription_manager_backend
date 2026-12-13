@@ -20,17 +20,21 @@ model Currency {
 }
 
 model User {
-  id                  String         @id @db.Uuid
-  name                String?
-  email               String         @unique
-  password            String
-  primaryCurrencyCode String
-  role                Role           @default(USER)
-  createdAt           DateTime       @default(now())
-  updatedAt           DateTime       @updatedAt
-  categories          Category[]
-  subscriptions       Subscription[]
-  primaryCurrency     Currency       @relation(fields: [primaryCurrencyCode], references: [code])
+  emailVerifiedAt       DateTime?
+  verificationHash      String?        @unique
+  verificationExpiresAt DateTime?
+  sessionVersion        Int            @default(0)
+  id                    String         @id @db.Uuid
+  name                  String?
+  email                 String         @unique
+  password              String
+  primaryCurrencyCode   String
+  role                  Role           @default(USER)
+  createdAt             DateTime       @default(now())
+  updatedAt             DateTime       @updatedAt
+  categories            Category[]
+  subscriptions         Subscription[]
+  primaryCurrency       Currency       @relation(fields: [primaryCurrencyCode], references: [code])
 }
 
 model Category {
@@ -47,24 +51,25 @@ model Category {
 }
 
 model Subscription {
-  id               String             @id @db.Uuid
-  userId           String             @db.Uuid
+  history          SubscriptionStatusHistory[]
+  id               String                      @id @db.Uuid
+  userId           String                      @db.Uuid
   categoryId       Int
   currencyCode     String
   name             String
-  cost             Decimal            @db.Decimal(10, 2)
+  cost             Decimal                     @db.Decimal(10, 2)
   costType         CostType
   billingFrequency Int
   billingUnit      BillingUnit
   firstPaymentDate DateTime
   trialEndsOn      DateTime?
   resumedAt        DateTime?
-  status           StatusSubscription @default(ACTIVE)
-  createdAt        DateTime           @default(now())
-  updatedAt        DateTime           @updatedAt
-  category         Category           @relation(fields: [categoryId], references: [id])
-  currency         Currency           @relation(fields: [currencyCode], references: [code])
-  user             User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  status           StatusSubscription          @default(ACTIVE)
+  createdAt        DateTime                    @default(now())
+  updatedAt        DateTime                    @updatedAt
+  category         Category                    @relation(fields: [categoryId], references: [id])
+  currency         Currency                    @relation(fields: [currencyCode], references: [code])
+  user             User                        @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
   @@index([categoryId])
@@ -92,4 +97,15 @@ enum StatusSubscription {
   PAUSED
   ACTIVE
   CANCELLED
+}
+
+model SubscriptionStatusHistory {
+  id             Int                @id @default(autoincrement())
+  subscriptionId String             @db.Uuid
+  subscription   Subscription       @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+  status         StatusSubscription
+  changedAt      DateTime
+  closedPeriod   Json?
+
+  @@index([subscriptionId, id])
 }

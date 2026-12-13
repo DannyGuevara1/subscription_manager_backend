@@ -214,12 +214,11 @@ export default class SubscriptionService {
 			});
 		}
 
-		const subscription = await this.subscriptionRepository.update(id, {
-			...data,
-			...(data.status === 'ACTIVE' && { resumedAt: new Date() }),
-		});
+		return this.subscriptionRepository.transition(id, userId, data.status);
+	}
 
-		return subscription;
+	async getBillingPeriods(userId: string) {
+		return this.subscriptionRepository.findBillingPeriods(userId);
 	}
 
 	async deleteSubscription(

@@ -33,12 +33,10 @@ describe('Personal finance journey', () => {
 			.post('/api/v1/auth/login')
 			.send({ email: 'journey@example.test', password: 'journey-password' })
 			.expect(200);
-		await env
-			.getPrismaClient()
-			.currency.update({
-				where: { code: 'EUR' },
-				data: { exchangeRateToUSD: 1.08, rateUpdatedAt: REFERENCE_DATE },
-			});
+		await env.getPrismaClient().currency.update({
+			where: { code: 'EUR' },
+			data: { exchangeRateToUSD: 1.08, rateUpdatedAt: REFERENCE_DATE },
+		});
 		const category = await agent
 			.post('/api/v1/categories')
 			.send({ name: 'Personal' })
@@ -74,7 +72,7 @@ describe('Personal finance journey', () => {
 			(await agent.get('/api/v1/analytics/expenses-by-category').expect(200))
 				.body.data;
 		const timeline = async (): Promise<
-			{ subscriptionName: string; date: string }[]
+			{ subscriptionName: string; date: string; amount: number }[]
 		> =>
 			(await agent.get('/api/v1/analytics/payment-timeline').expect(200)).body
 				.data;
@@ -88,11 +86,11 @@ describe('Personal finance journey', () => {
 			assert.equal(result[key], PORTFOLIO_ORACLE[key]);
 		assert.equal((await expenses()).totalExpenses, 309.25);
 		let entries = await timeline();
-		assert.ok(
-			!entries.some((e) =>
-				['Resumable', 'Cancelled'].includes(e.subscriptionName),
-			),
-		);
+		for (const name of ['Resumable', 'Cancelled']) {
+			const past = entries.filter((e) => e.subscriptionName === name);
+			assert.equal(past.length, 9);
+			assert.ok(past.every((e) => e.date < REFERENCE_DATE.toISOString()));
+		}
 		assert.ok(
 			entries
 				.filter((e) => e.subscriptionName === 'Trial')
@@ -102,7 +100,7 @@ describe('Personal finance journey', () => {
 			entries.map((e) => e.date),
 			entries.map((e) => e.date).sort(),
 		);
-		// Pause streaming: remove $15.99/month and all contractual timeline entries.
+		// Pause streaming: remove $15.99/month and retain only past dates.
 		await agent
 			.patch(`/api/v1/subscriptions/${ids.get('Streaming')}/status`)
 			.send({ status: 'PAUSED' })
@@ -110,7 +108,14 @@ describe('Personal finance journey', () => {
 		assert.equal((await summary()).projectedMonthly, '126.94');
 		assert.equal((await expenses()).totalExpenses, 293.26);
 		assert.ok(
-			!(await timeline()).some((e) => e.subscriptionName === 'Streaming'),
+			(await timeline())
+				.filter((e) => e.subscriptionName === 'Streaming')
+				.every((e) => e.date < REFERENCE_DATE.toISOString()),
+		);
+		assert.equal(
+			(await timeline()).filter((e) => e.subscriptionName === 'Streaming')
+				.length,
+			9,
 		);
 		const resumed = await agent
 			.patch(`/api/v1/subscriptions/${ids.get('Streaming')}/status`)
@@ -127,13 +132,38 @@ describe('Personal finance journey', () => {
 			)?.renewalDate,
 			REFERENCE_DATE.toISOString(),
 		);
+		const path = '/api/v1/subscriptions/' + ids.get('Streaming');
+		t.mock.timers.tick(1000);
 		await agent
-			.patch(`/api/v1/subscriptions/${ids.get('Streaming')}/status`)
+			.patch(path + '/status')
+			.send({ status: 'PAUSED' })
+			.expect(200);
+		await agent.put(path).send({ cost: 17, billingUnit: 'WEEKS' }).expect(200);
+		t.mock.timers.tick(1000);
+		await agent
+			.patch(path + '/status')
+			.send({ status: 'ACTIVE' })
+			.expect(200);
+		t.mock.timers.tick(1000);
+		await agent
+			.patch(path + '/status')
+			.send({ status: 'ACTIVE' })
+			.expect(200);
+		await agent
+			.patch(path + '/status')
 			.send({ status: 'CANCELLED' })
 			.expect(200);
 		assert.equal((await summary()).projectedMonthly, '126.94');
-		assert.ok(
-			!(await timeline()).some((e) => e.subscriptionName === 'Streaming'),
+		const history = (await timeline()).filter(
+			(e) => e.subscriptionName === 'Streaming',
+		);
+		assert.equal(history.length, 11);
+		assert.deepEqual(
+			history.slice(-2).map((e) => [e.date, e.amount]),
+			[
+				[REFERENCE_DATE.toISOString(), 15.99],
+				[new Date(REFERENCE_DATE.getTime() + 2000).toISOString(), 17],
+			],
 		);
 		await agent
 			.patch(`/api/v1/subscriptions/${ids.get('Streaming')}/status`)
