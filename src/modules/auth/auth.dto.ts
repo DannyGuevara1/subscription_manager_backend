@@ -4,12 +4,14 @@ import { z } from 'zod';
 import { ROLE_VALUES } from '@/shared/types/domain.enums.js';
 // Zod schema for login body
 export const loginSchema = z.object({
-	email: z.email({
-		error: (issue) =>
-			issue.input === undefined
-				? 'Email is required!'
-				: 'Email must be a valid email address',
-	}),
+	email: z
+		.email({
+			error: (issue) =>
+				issue.input === undefined
+					? 'Email is required!'
+					: 'Email must be a valid email address',
+		})
+		.toLowerCase(),
 	password: z.string({
 		error: (issue) =>
 			issue.input === undefined
@@ -25,12 +27,14 @@ export const loginRequestSchema = z.object({
 
 // Zod schema for register body
 export const registerSchema = z.object({
-	email: z.email({
-		error: (issue) =>
-			issue.input === undefined
-				? 'Email is required!'
-				: 'Email must be a valid email address',
-	}),
+	email: z
+		.email({
+			error: (issue) =>
+				issue.input === undefined
+					? 'Email is required!'
+					: 'Email must be a valid email address',
+		})
+		.toLowerCase(),
 	password: z
 		.string({
 			error: (issue) =>
@@ -38,7 +42,8 @@ export const registerSchema = z.object({
 					? 'Password is required!'
 					: 'Password field is invalid',
 		})
-		.min(8, 'Password must be at least 8 characters long'),
+		.min(8, 'Password must be at least 8 characters long')
+		.refine((v) => Buffer.byteLength(v) <= 72, 'Password exceeds 72 bytes'),
 	name: z
 		.string({
 			error: (issue) =>
@@ -73,6 +78,7 @@ export const safeUserAuthDto = z.object({
 
 export const jwtPayloadSchema = z
 	.object({
+		session: z.string().length(64).optional(),
 		sub: z.uuidv7({ error: 'Token subject must be a valid UUIDv7' }),
 		email: z.email('Token email must be a valid email address'),
 		name: z.string().nullable(),
@@ -81,6 +87,7 @@ export const jwtPayloadSchema = z
 			.string()
 			.length(3, 'Currency code must be 3 characters long')
 			.uppercase('Currency code must be uppercase'),
+		sessionVersion: z.number().int().optional(),
 		iat: z.number().int().optional(),
 		exp: z.number().int().optional(),
 	})
@@ -90,6 +97,7 @@ export const refreshTokenPayloadSchema = z
 	.object({
 		sub: z.uuidv7({ error: 'Token subject must be a valid UUIDv7' }),
 		jti: z.uuid({ error: 'Token jti must be a valid UUID' }),
+		sessionVersion: z.number().int().optional(),
 		iat: z.number().int().optional(),
 		exp: z.number().int().optional(),
 	})

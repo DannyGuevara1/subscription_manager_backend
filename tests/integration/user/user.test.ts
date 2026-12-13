@@ -262,6 +262,11 @@ describe('Módulo de Usuario - Pruebas de Integración', () => {
 
 		assert.ok(res.body?.data, 'La respuesta debe incluir data');
 		assert.strictEqual(res.body.data.id, user.id);
+		const expenses = await request(env.getApp())
+			.get('/api/v1/analytics/expenses-by-category')
+			.set('Cookie', cookie)
+			.expect(200);
+		assert.equal(expenses.body.data.currency, 'EUR');
 		assert.strictEqual(res.body.data.name, updatedData.name);
 		assert.strictEqual(
 			res.body.data.primaryCurrencyCode,
@@ -295,6 +300,13 @@ describe('Módulo de Usuario - Pruebas de Integración', () => {
 			})
 			.expect(200);
 
+		await request(env.getApp())
+			.get(`/api/v1/users/${user.id}`)
+			.set('Cookie', cookie)
+			.expect(401);
+		cookie = (loginRes.headers['set-cookie'] as unknown as string[])
+			.map((c) => c.split(';')[0])
+			.join('; ');
 		assert.ok(loginRes.body.data, 'La respuesta de login debe incluir data');
 	});
 

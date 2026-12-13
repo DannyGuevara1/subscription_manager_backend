@@ -5,6 +5,11 @@ export const ProblemTypes = {
 		title: 'No Content',
 		status: 204,
 	},
+	PAYLOAD_TOO_LARGE: {
+		type: '/problems/payload-too-large',
+		title: 'Payload Too Large',
+		status: 413,
+	},
 	BAD_REQUEST: {
 		type: '/problems/bad-request',
 		title: 'Bad Request',

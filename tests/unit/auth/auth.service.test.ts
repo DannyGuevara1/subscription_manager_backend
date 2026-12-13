@@ -121,6 +121,7 @@ describe('Auth Service', () => {
 
 		assert.strictEqual(header.alg, 'HS256');
 		assert.strictEqual(verified.sub, TEST_USER.id);
+		assert.equal(verified.exp! - verified.iat!, 300);
 		assert.strictEqual(verified.email, TEST_USER.email);
 		assert.strictEqual(verified.name, TEST_USER.name);
 		assert.strictEqual(verified.role, TEST_USER.role);
@@ -143,6 +144,7 @@ describe('Auth Service', () => {
 
 		assert.strictEqual(header.alg, 'HS256');
 		assert.strictEqual(verified.sub, TEST_USER.id);
+		assert.equal(verified.exp! - verified.iat!, 604800);
 		assert.strictEqual(typeof verified.jti, 'string');
 		assert.match(
 			verified.jti as string,

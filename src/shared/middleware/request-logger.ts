@@ -15,6 +15,9 @@ export const requestLogger: RequestHandler = (req, res, next) => {
 		logger.info(
 			{
 				requestId,
+				traceId: res.locals.traceId,
+				spanId: res.locals.spanId,
+				parentSpanId: res.locals.parentSpanId,
 				method: req.method,
 				route: req.route?.path ?? 'unmatched',
 				status: res.statusCode,

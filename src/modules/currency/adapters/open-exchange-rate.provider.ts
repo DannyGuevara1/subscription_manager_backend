@@ -1,3 +1,4 @@
+import { traceHeaders } from '@/shared/middleware/telemetry.js';
 import type { ExchangeRateProvider } from '@/modules/currency/ports/exchange-rate.provider.js';
 import type { OpenExchangeRatesResponse } from '@/modules/currency/currency.type.js';
 import { internalError } from '@/shared/errors/error.factory.js';
@@ -24,7 +25,10 @@ export default class OpenExchangeRateProvider implements ExchangeRateProvider {
 
 	private async fetchRates(): Promise<OpenExchangeRatesResponse> {
 		const url = `https://openexchangerates.org/api/latest.json?app_id=${this.apiKey}`;
-		const response = await fetch(url, { signal: AbortSignal.timeout(5000) });
+		const response = await fetch(url, {
+			headers: traceHeaders(),
+			signal: AbortSignal.timeout(5000),
+		});
 
 		if (!response.ok) {
 			throw internalError({

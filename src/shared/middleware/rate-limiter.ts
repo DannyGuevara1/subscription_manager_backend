@@ -1,6 +1,8 @@
+import { redisWindow } from './redis-window.js';
 import rateLimit from 'express-rate-limit';
 
 export const globalLimiter = rateLimit({
+	store: redisWindow('global'),
 	skip: (req) =>
 		(req.method === 'GET' || req.method === 'HEAD') &&
 		['/api/v1/health', '/api/v1/ready'].includes(req.path),
@@ -17,6 +19,7 @@ export const globalLimiter = rateLimit({
 });
 
 export const authLimiter = rateLimit({
+	store: redisWindow('auth'),
 	windowMs: 15 * 60 * 1000,
 	limit: 10,
 	standardHeaders: 'draft-7',
@@ -40,6 +43,7 @@ export const authLimiter = rateLimit({
  * 30 requests per 15-minute window ≈ 1 request every 30 seconds.
  */
 export const heavyQueryLimiter = rateLimit({
+	store: redisWindow('heavy'),
 	windowMs: 15 * 60 * 1000,
 	limit: 30,
 	standardHeaders: 'draft-7',

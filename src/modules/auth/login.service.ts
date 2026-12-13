@@ -11,7 +11,10 @@ export default class LoginService {
 		this.userRepository = userRepository;
 	}
 
-	async login({ email, password }: LoginDto): Promise<SafeUserAuthDto> {
+	async login({
+		email,
+		password,
+	}: LoginDto): Promise<SafeUserAuthDto & { sessionVersion?: number }> {
 		// Validate input data
 		const user = await this.userRepository.findByEmail(email);
 
@@ -30,6 +33,9 @@ export default class LoginService {
 		}
 
 		// Return safe user data
-		return safeUserAuthDto.parse(user);
+		return {
+			...safeUserAuthDto.parse(user),
+			sessionVersion: user.sessionVersion,
+		};
 	}
 }

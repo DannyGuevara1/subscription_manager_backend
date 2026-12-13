@@ -20,6 +20,8 @@ export default class UserRepository {
 	private toDomain(user: User): UserDomain {
 		return {
 			id: user.id,
+			sessionVersion: user.sessionVersion,
+			emailVerifiedAt: user.emailVerifiedAt,
 			name: user.name,
 			email: user.email,
 			password: user.password,
@@ -71,7 +73,18 @@ export default class UserRepository {
 	}
 
 	async update(id: string, data: UpdateUserData): Promise<UserDomain> {
-		const user = await this.prisma.user.update({ where: { id }, data });
+		const user = await this.prisma.user.update({
+			where: { id },
+			data: {
+				...data,
+				...(data.password && { sessionVersion: { increment: 1 } }),
+				...(data.email && {
+					emailVerifiedAt: null,
+					verificationHash: null,
+					verificationExpiresAt: null,
+				}),
+			},
+		});
 		return this.toDomain(user);
 	}
 

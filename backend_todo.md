@@ -21,17 +21,13 @@ Estado revisado durante el cierre de release. Diagnóstico original: [plan](docs
 - [ ] Confirmar CI remoto y smoke del SHA a publicar, secretos, HTTPS, CORS y configuración de proxy de la plataforma.
 - [ ] Medir carga representativa y confirmar objetivo de dashboard menor de 2 segundos bajo recursos/concurrencia definidos. Contar queries no sustituye una prueba de capacidad.
 
-## Posterior al hito («v1.1» funcional; versión SemVer por definir)
+## Cambios del 13 de diciembre de 2026
 
-### SM-144 — Historial de estados y timeline por intervalos activos
+- [x] SM-144. Cada transición se guarda junto al estado en una transacción. El calendario conserva los intervalos cerrados y omite las pausas.
+- [x] Redis comparte límites por IP, elección diaria del cron UTC y coordinación de refrescos por par de monedas.
+- [x] Los informes leen la moneda actual del perfil en cada petición. Cambiarla conserva los importes y monedas originales.
+- [x] Verificación opcional de correo con código de un solo uso y adaptador HTTPS configurable.
+- [x] Métricas por proceso y correlación de peticiones entrantes y salientes mediante traceparent.
+- [x] RF-017. Política de privacidad pública en /api/v1/privacy.
 
-`resumedAt` solo conserva la última reanudación. No guarda todas las pausas ni permite reconstruir pagos históricos. El timeline actual es una proyección contractual, no evidencia de cargos realizados.
-
-Añadir `SubscriptionStatusHistory(subscriptionId, status, changedAt)` y escribir cada transición dentro de la misma transacción que el estado. Proyectar solo en intervalos activos; conservar CANCELLED terminal. Verificar múltiples pausas/reanudaciones, cambios de período y correcciones accidentales. El dashboard puede mantener `resumedAt` como ancla denormalizada.
-
-### Otros pendientes explícitos
-
-- Rate limiting Redis y coordinación de refrescos/cron para múltiples instancias.
-- Cambio de moneda primaria del usuario con estrategia de actualización de sesiones y semántica financiera.
-- Verificación de email.
-- Métricas y tracing distribuidos. Los logs y health de este cierre no los sustituyen.
+Consultar las [decisiones y límites](docs/production-code.md) antes de actualizar un entorno existente.

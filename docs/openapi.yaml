@@ -45,6 +45,44 @@ tags:
 # PATHS
 # ══════════════════════════════════════════════
 paths:
+  /privacy:
+    get:
+      summary: Public privacy policy in Spanish
+      security: []
+      responses:
+        "200":
+          description: Privacy policy
+          content:
+            text/html:
+              schema: {type: string}
+  /metrics:
+    get:
+      summary: Process metrics in Prometheus format (ADMIN)
+      responses:
+        "200": {description: Request counts and duration by status}
+        "403": {description: Administrator required}
+  /auth/request-verification:
+    post:
+      summary: Send an email verification token for the current profile
+      responses:
+        "202": {description: Accepted}
+        "503": {description: Delivery unavailable}
+  /auth/verify-email:
+    post:
+      summary: Redeem a single-use verification token within 30 minutes
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token]
+              properties:
+                token: {type: string, pattern: "^[0-9a-f]{64}$"}
+      responses:
+        "204": {description: Verified}
+        "422": {description: Invalid or expired token}
   # ── Health ─────────────────────────────────
   /health:
     get:
@@ -188,7 +226,7 @@ paths:
       description: >
         Clears ACCESS_TOKEN and REFRESH_TOKEN cookies.
         Can be called without valid access token — will attempt
-        to decode the refresh token cookie to invalidate it.
+        to verify the signed refresh token cookie to invalidate it.
       security: []
       responses:
         "200":
@@ -1024,15 +1062,13 @@ paths:
       tags: [Analytics]
       summary: Get payment timeline
       description: >
-        Returns a contractual projection for ACTIVE subscriptions up to one year from now,
-        starting at the later of firstPaymentDate and trialEndsOn.
-        It is not a record of actual payments and does not reconstruct historical pauses.
-        Resumption affects future dashboard renewals; this contractual timeline retains
-        the original anchor. Requires role: ADMIN or USER.
+        Projects contractual charges during known active periods through one year from now.
+        Resumption starts a new period. Pauses and cancellations preserve earlier projections.
+        These dates do not confirm actual payments. Requires ADMIN or USER.
       parameters:
         - name: status
           in: query
-          description: Filter within ACTIVE subscriptions; PAUSED and CANCELLED yield no results. Legacy true maps to ACTIVE and false to PAUSED.
+          description: Filter by current subscription status. Legacy true maps to ACTIVE and false to PAUSED.
           schema:
             anyOf:
               - type: string
@@ -1240,6 +1276,7 @@ components:
       type: object
       required: [id, email, primaryCurrencyCode, role, createdAt, updatedAt]
       properties:
+        emailVerifiedAt: {type: [string, "null"], format: date-time}
         id:
           type: string
           format: uuid
@@ -1456,7 +1493,7 @@ components:
         billingUnit:
           $ref: "#/components/schemas/BillingUnit"
         trialEndsOn:
-          type: string
+          type: [string, "null"]
           format: date-time
 
     # ─── Categories ──────────────────────────

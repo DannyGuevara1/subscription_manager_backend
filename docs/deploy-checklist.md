@@ -20,7 +20,7 @@ Aplicable a una única instancia inicial. No ejecutar contra producción sin ide
 - [ ] PostgreSQL y Redis privados, límites de conexión y timeouts definidos; persistencia/recuperación de Redis coherente con sesiones de refresh.
 - [ ] HTTPS, cookies secure/httpOnly, CORS con orígenes exactos y credenciales. Probar login/refresh desde el origen real del frontend.
 - [ ] Si hay proxy, configurar Express `trust proxy` con la topología efectiva y probar la IP del rate limiter. No habilitar confianza global sin verificar quién puede llegar al backend.
-- [ ] Una réplica en esta versión: rate limiting y deduplicación de refrescos son por proceso. Coordinar el cron antes de ampliar réplicas.
+- [ ] Validar que las réplicas compartan Redis y que los límites por IP y el cron sigan funcionando al reiniciar una instancia. Revisar la [configuración del backend](production-code.md).
 - [ ] Liveness: `/api/v1/health`; readiness: `/api/v1/ready`. El segundo puede tardar hasta 1.5 s. Las rutas no exponen detalles de conexión.
 - [ ] Grace period del orquestador mayor que 30 segundos. Docs deshabilitadas por defecto en producción; si se habilitan, siguen requiriendo autenticación.
 

@@ -1,3 +1,4 @@
+import { coordinatedRates } from '@/modules/currency/adapters/coordinated-rates.js';
 // src/container/container.ts
 import {
 	type AwilixContainer,
@@ -30,7 +31,9 @@ export async function setupContainer(): Promise<AwilixContainer<Cradle>> {
 	const exchangeProvider =
 		env === 'test'
 			? asClass(NoopExchangeRateProvider).singleton()
-			: asFunction(() => new OpenExchangeRateProvider(apiKey)).singleton();
+			: asFunction(() =>
+					coordinatedRates(new OpenExchangeRateProvider(apiKey)),
+				).singleton();
 
 	container.register({
 		prisma: asValue(prismaClient),

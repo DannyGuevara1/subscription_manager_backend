@@ -27,6 +27,8 @@ export interface UpdateUserRoleData {
 }
 
 export interface UserDomain {
+	sessionVersion?: number;
+	emailVerifiedAt?: Date | null;
 	id: string;
 	name: string | null;
 	email: string;

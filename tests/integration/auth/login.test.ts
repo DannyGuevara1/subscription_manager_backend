@@ -24,6 +24,49 @@ describe('Módulo de Autenticación y registro', () => {
 		user = credentials.user;
 	});
 
+	it('verifies a mailbox once and never exposes its challenge', async (t) => {
+		const app = env.getApp();
+		await request(app)
+			.get('/api/v1/privacy')
+			.expect(200)
+			.expect('Content-Type', /html/);
+		await request(app).get('/api/v1/metrics').set('Cookie', cookie).expect(403);
+		await request(app)
+			.post('/api/v1/auth/login')
+			.type('json')
+			.send('{')
+			.expect(400);
+		process.env.EMAIL_VERIFICATION_WEBHOOK = 'https://mail.example.test/send';
+		process.env.EMAIL_WEBHOOK_SECRET = 'test';
+		let token = '';
+		t.mock.method(
+			globalThis,
+			'fetch',
+			async (_url: unknown, init: RequestInit) => {
+				token = JSON.parse(String(init.body)).token;
+				return new Response(null, { status: 202 });
+			},
+		);
+		const response = await request(app)
+			.post('/api/v1/auth/request-verification')
+			.set('Cookie', cookie)
+			.expect(202);
+		assert.equal(token.length, 64);
+		assert.ok(!response.text.includes(token));
+		await request(app)
+			.post('/api/v1/auth/verify-email')
+			.send({ token })
+			.expect(204);
+		await request(app)
+			.post('/api/v1/auth/verify-email')
+			.send({ token })
+			.expect(422);
+		const profile = await request(app)
+			.get('/api/v1/users/' + user.id)
+			.set('Cookie', cookie)
+			.expect(200);
+		assert.ok(profile.body.data.emailVerifiedAt);
+	});
 	const mockUser = {
 		email: 'test@example.com',
 		password: 'password123',
@@ -115,6 +158,14 @@ describe('Módulo de Autenticación y registro', () => {
 		'Logout debe eliminar la cookie de autenticación request subsecuente debe fallar',
 		{ timeout: 10000 },
 		async () => {
+			await request(env.getApp())
+				.post('/api/v1/auth/logout')
+				.set('Cookie', 'REFRESH_TOKEN=' + jwt.sign({ sub: user.id }, 'bogus'))
+				.expect(200);
+			await request(env.getApp())
+				.get('/api/v1/dashboard/summary')
+				.set('Cookie', cookie)
+				.expect(200);
 			const logoutRes = await request(env.getApp())
 				.post('/api/v1/auth/logout')
 				.set('Origin', 'http://localhost:3000')
@@ -123,6 +174,14 @@ describe('Módulo de Autenticación y registro', () => {
 				.expect(200);
 
 			// Verificar que el servidor indica borrar ambas cookies
+			await request(env.getApp())
+				.post('/api/v1/auth/refresh-token')
+				.set('Cookie', cookie)
+				.expect(401);
+			await request(env.getApp())
+				.get('/api/v1/dashboard/summary')
+				.set('Cookie', cookie)
+				.expect(401);
 			const rawCookies = logoutRes.headers['set-cookie'];
 			const setCookies = rawCookies
 				? Array.isArray(rawCookies)
@@ -192,6 +251,7 @@ describe('Módulo de Autenticación y registro', () => {
 				.set('Origin', 'http://localhost:3000')
 				.set('Cookie', `REFRESH_TOKEN=${refreshToken}`)
 				.expect(200);
+			assert.equal(refreshRes.body.data.password, undefined);
 
 			assert.ok(
 				refreshRes.body.data,

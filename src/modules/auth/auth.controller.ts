@@ -1,6 +1,6 @@
 // src/api/features/auth/controllers/auth.controller.ts
 import type { CookieOptions, NextFunction, Request, Response } from 'express';
-import jwt from 'jsonwebtoken';
+
 import type { AuthService, RegisterService } from '@/modules/auth/index.js';
 import { parseMs } from '@/shared/utils/parse-ms.util.js';
 
@@ -47,14 +47,7 @@ export default class AuthController {
 	}
 
 	async logout(req: Request, res: Response, _next: NextFunction) {
-		let userId = req.user?.sub as string;
-
-		if (!userId && req.cookies.REFRESH_TOKEN) {
-			const decode = jwt.decode(req.cookies.REFRESH_TOKEN) as { sub: string };
-			if (decode?.sub) userId = decode.sub;
-		}
-
-		if (userId) await this.authService.invalidateRefreshToken(userId);
+		await this.authService.logout(req.cookies.REFRESH_TOKEN);
 
 		res
 			.clearCookie('ACCESS_TOKEN', {

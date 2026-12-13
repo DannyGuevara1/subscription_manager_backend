@@ -1,3 +1,4 @@
+import { telemetry } from '@/shared/middleware/telemetry.js';
 // src/app.ts
 
 import 'dotenv/config';
@@ -26,12 +27,22 @@ import {
 } from '@/shared/middleware/rate-limiter.js';
 
 const app = express();
+const hops = Number(process.env.TRUST_PROXY_HOPS ?? 0);
+if (!Number.isSafeInteger(hops) || hops < 0)
+	throw new Error('Invalid TRUST_PROXY_HOPS');
+if (hops) app.set('trust proxy', hops);
+app.use(helmet());
+app.use((_req, res, next) => {
+	res.set('Cache-Control', 'no-store');
+	next();
+});
 
 const allowedOrigins = process.env.CORS_ORIGINS
 	? process.env.CORS_ORIGINS.split(',').map((origin) => origin.trim())
 	: [];
 
 // Capture even CORS, parse and rate-limit errors.
+app.use(telemetry);
 app.use(requestLogger);
 
 // Middlewares
@@ -57,7 +68,6 @@ if (process.env.NODE_ENV !== 'test') {
 	app.use(globalLimiter);
 }
 app.use(express.json({ limit: '100kb' }));
-app.use(helmet());
 app.use(cookieParser());
 app.use(responseTime());
 

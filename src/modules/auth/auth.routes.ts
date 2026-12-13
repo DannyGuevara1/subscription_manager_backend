@@ -1,3 +1,5 @@
+import { authenticated } from '@/shared/middleware/current-profile.js';
+import { requestVerification, verifyEmail } from './email-verification.js';
 import express from 'express';
 import type AuthController from '@/modules/auth/auth.controller.js';
 import * as authDto from '@/modules/auth/auth.dto.js';
@@ -31,5 +33,17 @@ export default function authRoutes(authController: AuthController) {
 		catchAsync(authController.refreshToken.bind(authController)),
 	);
 
+	authRouter.post(
+		'/request-verification',
+		authenticated,
+		async (req: express.Request, res: express.Response) => {
+			await requestVerification(req.user!.sub, req.user!.email);
+			res.sendStatus(202);
+		},
+	);
+	authRouter.post('/verify-email', async (req, res) => {
+		await verifyEmail(req.body);
+		res.status(204).end();
+	});
 	return authRouter;
 }

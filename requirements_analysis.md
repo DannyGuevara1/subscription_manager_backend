@@ -18,7 +18,7 @@ Se detallan las funcionalidades específicas que el sistema debe ejecutar, agrup
 RF-A: Gestión de Usuarios y Autenticación
 - [x] RF-001: El sistema debe permitir a un nuevo usuario registrarse proporcionando su nombre, correo electrónico y una contraseña.
 - [x] RF-002: El sistema debe permitir a un usuario existente iniciar sesión con su correo electrónico y contraseña.
-- [🟡] RF-003: El sistema debe proteger las rutas para que solo los usuarios autenticados puedan acceder al panel de control y a la gestión de suscripciones. (autenticación y autorización ya están implementadas en las rutas existentes, pero el dashboard todavía no existe)
+- [x] RF-003: El sistema debe proteger las rutas para que solo los usuarios autenticados puedan acceder al panel de control y a la gestión de suscripciones.
 - [x] RF-004: Perfil de usuario donde se puede cambiar la contraseña y definir una moneda principal (ej. USD, EUR) para la visualización de reportes consolidados.
 - [x] RF-005: El sistema debe permitir al usuario cerrar su sesión de forma segura.
 

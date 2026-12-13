@@ -29,7 +29,7 @@ export const createUserSchema = z.object({
 	password: z
 		.string()
 		.min(8, 'Password must be at least 8 characters long')
-		.max(100, 'Password must be 100 characters or less'),
+		.refine((v) => Buffer.byteLength(v) <= 72, 'Password exceeds 72 bytes'),
 	name: z.string().min(2, 'Name must be at least 2 characters long').optional(),
 	primaryCurrencyCode: z
 		.string()
@@ -67,6 +67,7 @@ export const userOffsetPaginationRequestSchema = z.object({
 // RESPONSE DTOs
 // Contrato completo → ADMIN y USER (owner)
 export const safeUserSchema = z.object({
+	emailVerifiedAt: z.date().nullable().optional(),
 	id: z.string(),
 	email: z.string(),
 	name: z.string().nullable(),

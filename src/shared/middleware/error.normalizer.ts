@@ -5,6 +5,7 @@ import type { NextFunction, Request, Response } from 'express';
 import { z } from 'zod';
 import { AppError } from '@/shared/errors/app.error.js';
 import {
+	createError,
 	internalError,
 	validationError,
 } from '@/shared/errors/error.factory.js';
@@ -30,6 +31,16 @@ export const errorNormalizer = (
 	next: NextFunction,
 ) => {
 	// Si ya es un AppError, asigna la instancia si no la tiene y pásalo al siguiente middleware.
+	if (
+		err instanceof Error &&
+		'type' in err &&
+		err.type === 'entity.parse.failed'
+	)
+		return next(createError('BAD_REQUEST', { detail: 'Invalid JSON.' }));
+	if (err instanceof Error && 'type' in err && err.type === 'entity.too.large')
+		return next(
+			createError('PAYLOAD_TOO_LARGE', { detail: 'Request exceeds 100 KB.' }),
+		);
 	if (err instanceof AppError) {
 		if (!err.instance) {
 			Object.defineProperty(err, 'instance', {
