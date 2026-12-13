@@ -14,3 +14,7 @@ openspec
 coverage
 .agents
 .vscode
+.aws
+.codex
+.atl
+brain
